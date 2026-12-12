@@ -1,0 +1,18 @@
+{
+  "name": "contrib-vigil",
+  "version": "0.1.0",
+  "description": "Turn any GitHub contribution graph into a five-minute survival level you can play, and an animated SVG card for a profile README.",
+  "license": "MIT",
+  "private": true,
+  "bin": {
+    "contrib-vigil": "bin/contrib-vigil.js"
+  },
+  "scripts": {
+    "test": "node tests/all.js",
+    "soak": "node tests/soak.js 30",
+    "card": "node bin/contrib-vigil.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

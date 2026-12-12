@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Contrib Vigil</title>
+  <meta name="description" content="Contrib Vigil turns any GitHub contribution graph into a five-minute survival level. Busy weeks send more shadows, your busiest day summons the boss. Play it in the browser or let a bot play it into an animated SVG for your profile README.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="game"></div>
+    <div id="vignette"></div>
+
+    <!-- 战斗中的抬头显示 -->
+    <div id="hud" class="layer" hidden>
+      <div class="xpbar"><div class="xpbar-fill" id="xp-fill"></div></div>
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="hpbar"><div class="hpbar-fill" id="hp-fill"></div><span id="hp-text">100 / 100</span></div>
+          <div class="hud-level"><span data-i18n="hud.level"></span> <b id="level-text">1</b></div>
+        </div>
+        <div class="hud-center">
+          <div class="timer-label" data-i18n="hud.dawn"></div>
+          <div class="timer" id="timer-text">5:00</div>
+        </div>
+        <div class="hud-right">
+          <div class="kills"><span data-i18n="hud.kills"></span> <b id="kills-text">0</b></div>
+          <button class="icon-btn" id="btn-mute" type="button" data-i18n-aria="hud.mute">♪</button>
+          <button class="icon-btn" id="btn-pause" type="button" data-i18n-aria="hud.pause">❚❚</button>
+        </div>
+      </div>
+      <!-- 顶部居中的一摞：这一年走到哪一周、机器人代打提示、升级提醒条（不暂停游戏）、首领血条 -->
+      <div class="hud-stack">
+        <div class="year" id="year" hidden>
+          <div class="year-strip" id="year-strip"></div>
+          <div class="year-text" id="week-text"></div>
+        </div>
+        <div class="bot-chip" id="bot-chip" hidden>
+          <span data-i18n="hud.bot"></span>
+          <button class="mini-btn" id="btn-takeover" type="button" data-i18n="hud.takeover"></button>
+        </div>
+        <div class="upgrade-bar" id="upgrade-bar" hidden>
+          <div class="upgrade-head">
+            <b data-i18n="up.title"></b><span id="upgrade-level"></span>
+            <span class="pc" data-i18n="up.pc"></span><span class="touch" data-i18n="up.touch"></span>
+            <em id="upgrade-more" hidden></em>
+          </div>
+          <div class="cards" id="cards"></div>
+        </div>
+        <div class="boss-bar" id="boss-bar" hidden>
+          <span data-i18n="boss.name"></span>
+          <div class="boss-track"><div class="boss-fill" id="boss-fill"></div></div>
+        </div>
+      </div>
+      <div class="banner" id="banner" hidden></div>
+      <div class="loadout" id="loadout"></div>
+      <button class="dash-btn" id="btn-dash" type="button" data-i18n-aria="hud.dash"><span data-i18n="hud.dash"></span><i id="dash-cd"></i></button>
+      <div class="stick" id="stick" hidden><div class="stick-knob" id="stick-knob"></div></div>
+      <div class="stick aim" id="aim-stick" hidden><div class="stick-knob" id="aim-stick-knob"></div></div>
+    </div>
+
+    <!-- 主菜单 -->
+    <div id="screen-menu" class="layer screen">
+      <div class="panel wide">
+        <button class="lang-btn" id="btn-lang" type="button" data-i18n="menu.lang"></button>
+        <h1 class="title" data-i18n="app.title"></h1>
+        <p class="tagline" data-i18n="app.tagline"></p>
+
+        <form class="user-form" id="user-form" autocomplete="off">
+          <span class="at">@</span>
+          <input id="user-input" type="text" maxlength="39" spellcheck="false"
+                 autocapitalize="off" autocorrect="off"
+                 data-i18n-placeholder="menu.user.placeholder" data-i18n-aria="menu.user.label">
+          <button class="btn small" id="btn-load" type="submit" data-i18n="menu.load"></button>
+        </form>
+        <div class="cal-info" id="cal-info"></div>
+        <div class="cal-grid" id="cal-grid" hidden></div>
+        <div class="cal-rule" id="cal-rule" data-i18n="menu.rule" hidden></div>
+
+        <button class="btn primary" id="btn-start" type="button" data-i18n="menu.start"></button>
+        <button class="btn" id="btn-watch" type="button" data-i18n="menu.watch"></button>
+        <div class="best" id="best-text"></div>
+        <ul class="help">
+          <li><b data-i18n="help.move"></b><span class="pc" data-i18n="help.move.pc"></span><span class="touch" data-i18n="help.move.touch"></span></li>
+          <li><b data-i18n="help.shoot"></b><span class="pc" data-i18n="help.shoot.pc"></span><span class="touch" data-i18n="help.shoot.touch"></span></li>
+          <li><b data-i18n="help.dash"></b><span class="pc" data-i18n="help.dash.pc"></span><span class="touch" data-i18n="help.dash.touch"></span></li>
+          <li><b data-i18n="help.grow"></b><span data-i18n="help.grow.text"></span></li>
+          <li class="pc"><b data-i18n="help.keys"></b><span data-i18n="help.keys.text"></span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div id="screen-pause" class="layer screen" hidden>
+      <div class="panel">
+        <h2 data-i18n="pause.title"></h2>
+        <div class="loadout-detail" id="pause-loadout"></div>
+        <button class="btn primary" id="btn-resume" type="button" data-i18n="pause.resume"></button>
+        <button class="btn" id="btn-restart" type="button" data-i18n="pause.restart"></button>
+        <button class="btn" id="btn-quit" type="button" data-i18n="pause.quit"></button>
+      </div>
+    </div>
+
+    <!-- 结算 -->
+    <div id="screen-result" class="layer screen" hidden>
+      <div class="panel">
+        <h2 id="result-title"></h2>
+        <p class="sub" id="result-sub"></p>
+        <div class="stats" id="result-stats"></div>
+        <button class="btn primary" id="btn-again" type="button" data-i18n="result.again"></button>
+        <button class="btn" id="btn-share" type="button" hidden></button>
+        <p class="share-text" id="share-text" hidden></p>
+        <button class="btn" id="btn-menu" type="button" data-i18n="result.menu"></button>
+      </div>
+    </div>
+
+    <div id="fatal" hidden></div>
+  </div>
+
+  <!-- 引擎 -->
+  <script src="vendor/phaser.min.js"></script>
+
+  <!-- 核心工具（纯逻辑，不依赖引擎） -->
+  <script src="src/core/EventBus.js"></script>
+  <script src="src/core/StateMachine.js"></script>
+  <script src="src/core/Pool.js"></script>
+  <script src="src/core/SpatialHash.js"></script>
+  <script src="src/core/Rng.js"></script>
+  <script src="src/core/I18n.js"></script>
+
+  <!-- 数据表 -->
+  <script src="src/data/strings.js"></script>
+  <script src="src/data/config.js"></script>
+  <script src="src/data/enemies.js"></script>
+  <script src="src/data/weapons.js"></script>
+  <script src="src/data/waves.js"></script>
+
+  <!-- 模拟层（纯逻辑，可在 Node 里跑） -->
+  <script src="src/sim/Combat.js"></script>
+  <script src="src/sim/EnemyBehaviors.js"></script>
+  <script src="src/sim/EnemySystem.js"></script>
+  <script src="src/sim/Director.js"></script>
+  <script src="src/sim/PlayerSystem.js"></script>
+  <script src="src/sim/ProjectileSystem.js"></script>
+  <script src="src/sim/PickupSystem.js"></script>
+  <script src="src/sim/WeaponSystem.js"></script>
+  <script src="src/sim/Progression.js"></script>
+  <script src="src/sim/World.js"></script>
+
+  <!-- 关卡：贡献日历 → 刷怪时间轴（纯逻辑） -->
+  <script src="src/level/Calendar.js"></script>
+  <script src="src/level/LevelGen.js"></script>
+
+  <!-- 机器人玩家（纯逻辑；页面上用来“看机器人守夜”，命令行里用来生成动图） -->
+  <script src="src/bot/Bot.js"></script>
+
+  <!-- 取数据（浏览器） -->
+  <script src="src/net/ContribSource.js"></script>
+
+  <!-- 表现层（Phaser） -->
+  <script src="src/view/Textures.js"></script>
+  <script src="src/view/SpritePool.js"></script>
+  <script src="src/view/FxSystem.js"></script>
+  <script src="src/view/AudioSystem.js"></script>
+  <script src="src/view/GameScene.js"></script>
+
+  <!-- 界面层（DOM）与输入 -->
+  <script src="src/ui/Storage.js"></script>
+  <script src="src/ui/InputController.js"></script>
+  <script src="src/ui/Hud.js"></script>
+  <script src="src/ui/Menu.js"></script>
+  <script src="src/ui/Screens.js"></script>
+
+  <!-- 启动 -->
+  <script src="src/app/main.js"></script>
+</body>
+</html>

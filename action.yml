@@ -1,0 +1,37 @@
+name: 'Contrib Vigil'
+description: 'Turn a GitHub contribution graph into a playable survival level and an animated SVG card for a profile README'
+author: 'juejiutian-crypto'
+branding:
+  icon: 'moon'
+  color: 'yellow'
+
+inputs:
+  github_user_name:
+    description: 'GitHub login whose contribution graph becomes the level. Defaults to the owner of the repository that runs the workflow.'
+    required: false
+    default: ${{ github.repository_owner }}
+  github_token:
+    description: 'Token used to read the public contribution calendar through the GitHub GraphQL API.'
+    required: false
+    default: ${{ github.token }}
+  output_dir:
+    description: 'Folder the SVG cards and the JSON file are written to.'
+    required: false
+    default: 'dist'
+  lang:
+    description: 'Language of the text on the card: en or zh.'
+    required: false
+    default: 'en'
+
+runs:
+  using: 'composite'
+  steps:
+    # Inputs travel through environment variables, never straight into the shell line.
+    - name: Generate the Contrib Vigil card
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        CV_USER: ${{ inputs.github_user_name }}
+        CV_OUT: ${{ inputs.output_dir }}
+        CV_LANG: ${{ inputs.lang }}
+      run: node "$GITHUB_ACTION_PATH/bin/contrib-vigil.js" --user "$CV_USER" --out "$CV_OUT" --lang "$CV_LANG"
